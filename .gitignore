@@ -3,3 +3,6 @@ logs/
 node_modules/
 *.pkl
 .env
+.venv/
+.env.local
+.DS_Store

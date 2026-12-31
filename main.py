@@ -53,19 +53,32 @@ ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 ADMIN_TOKEN_SECRET = os.getenv("ADMIN_TOKEN_SECRET")
 
-if not SUPABASE_URL or not SUPABASE_SECRET_KEY:
-    raise ValueError(
-        "Supabase credentials missing. "
-        "Check SUPABASE_URL and SUPABASE_SECRET_KEY."
-    )
+# The app must start from a fresh clone (demo mode). Supabase and the
+# admin account are optional: without them, scans still run and simply
+# are not saved, and admin login stays disabled. Copy .env.example to
+# .env and fill it in to enable the database and admin features.
+SUPABASE_CONFIGURED = bool(SUPABASE_URL and SUPABASE_SECRET_KEY)
+ADMIN_CONFIGURED = bool(ADMIN_USERNAME and ADMIN_PASSWORD and ADMIN_TOKEN_SECRET)
 
-if not ADMIN_USERNAME or not ADMIN_PASSWORD or not ADMIN_TOKEN_SECRET:
-    raise ValueError("Admin credentials missing in .env.")
-
-if len(ADMIN_TOKEN_SECRET) < 32:
+if ADMIN_CONFIGURED and len(ADMIN_TOKEN_SECRET) < 32:
     raise ValueError("ADMIN_TOKEN_SECRET must be at least 32 characters.")
 
-supabase = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
+if not SUPABASE_CONFIGURED:
+    print(
+        "WARNING: Supabase credentials missing - running in demo mode. "
+        "Scans will work but will not be saved. "
+        "Set SUPABASE_URL and SUPABASE_SECRET_KEY in .env to enable saving."
+    )
+
+if not ADMIN_CONFIGURED:
+    print(
+        "WARNING: Admin credentials missing - admin login is disabled. "
+        "Set ADMIN_USERNAME, ADMIN_PASSWORD and ADMIN_TOKEN_SECRET in .env to enable it."
+    )
+    # Ephemeral secret so token verification can never succeed by accident.
+    ADMIN_TOKEN_SECRET = secrets.token_urlsafe(48)
+
+supabase = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY) if SUPABASE_CONFIGURED else None
 
 app = FastAPI(
     title="CyberShield AI API",
@@ -88,7 +101,21 @@ app.add_middleware(
 )
 
 admin_security = HTTPBearer(auto_error=False)
-model = joblib.load("url_model.pkl")
+
+# The trained model file is not stored in git (see .gitignore), so a
+# fresh clone does not have it. Load it when present; otherwise fall
+# back to the heuristic rules engine so URL scanning still works.
+MODEL_PATH = Path(__file__).resolve().parent / "url_model.pkl"
+try:
+    model = joblib.load(MODEL_PATH)
+    print(f"ML model loaded from {MODEL_PATH.name}")
+except Exception as error:
+    model = None
+    print(
+        f"WARNING: ML model not loaded ({error}). "
+        "URL scanning will use security rules only. "
+        "Place url_model.pkl next to main.py to enable the ML model."
+    )
 
 
 # ==================================================
@@ -181,6 +208,8 @@ def parse_datetime(value):
 
 
 def safe_table_rows(table_name, columns="*"):
+    if supabase is None:
+        return []
     try:
         return supabase.table(table_name).select(columns).execute().data or []
     except Exception as error:
@@ -1065,16 +1094,24 @@ def calculate_url_heuristic_score(url):
 
 def analyze_url_signals(url):
     hostname = get_hostname(url)
-    probabilities = model.predict_proba([url])[0]
-    classes = model.classes_
-    probability_map = {
-        str(classes[index]): round(float(probabilities[index]) * 100, 2)
-        for index in range(len(classes))
-    }
-
-    ml_malicious = float(probability_map.get("malicious", 0))
-    ml_safe = float(probability_map.get("safe", 0))
     heuristic_score, heuristic_reasons = calculate_url_heuristic_score(url)
+
+    if model is not None:
+        probabilities = model.predict_proba([url])[0]
+        classes = model.classes_
+        probability_map = {
+            str(classes[index]): round(float(probabilities[index]) * 100, 2)
+            for index in range(len(classes))
+        }
+        ml_malicious = float(probability_map.get("malicious", 0))
+        ml_safe = float(probability_map.get("safe", 0))
+        ml_available = True
+    else:
+        # No model file (fresh clone): use the heuristic score as the
+        # ML signal so the hybrid formula still produces a sane result.
+        ml_malicious = float(heuristic_score)
+        ml_safe = float(100 - heuristic_score)
+        ml_available = False
     trusted = is_trusted_domain(hostname)
 
     if trusted:
@@ -1107,7 +1144,9 @@ def analyze_url_signals(url):
         else:
             prediction = "safe"
             risk_level = "LOW"
-        decision_source = "Hybrid ML + Security Rules"
+        decision_source = (
+            "Hybrid ML + Security Rules" if ml_available else "Security Rules (ML model not installed)"
+        )
 
     final_risk = clamp_score(final_risk)
     safe_probability = round(100 - final_risk, 2)
@@ -1126,7 +1165,11 @@ def analyze_url_signals(url):
         "confidence": round(float(confidence), 2),
         "final_risk_score": final_risk,
         "probabilities": {"malicious": final_risk, "safe": safe_probability},
-        "ml_analysis": {"malicious_probability": ml_malicious, "safe_probability": ml_safe},
+        "ml_analysis": {
+            "available": ml_available,
+            "malicious_probability": ml_malicious,
+            "safe_probability": ml_safe,
+        },
         "heuristic_analysis": {"risk_score": heuristic_score, "reasons": heuristic_reasons},
         "trusted_domain": trusted,
         "decision_source": decision_source,
@@ -2664,6 +2707,8 @@ async def scan_file(
 @app.get("/threat-intelligence/feed")
 def threat_intelligence_feed(limit: int = 20):
     limit = max(1, min(int(limit), 100))
+    if supabase is None:
+        return {"feed_type": "internal_live_threat_feed", "source": "CyberShield Internal", "count": 0, "items": [], "demo_mode": True}
     try:
         records = (
             supabase.table("threat_intelligence")
@@ -2689,6 +2734,8 @@ def threat_intelligence_feed(limit: int = 20):
 @app.get("/threat-intelligence/recent")
 def recent_threats(limit: int = 20):
     limit = max(1, min(int(limit), 100))
+    if supabase is None:
+        return {"source": "CyberShield Security Events", "count": 0, "threats": [], "demo_mode": True}
     try:
         records = (
             supabase.table("security_events")
@@ -2721,6 +2768,8 @@ def url_reputation(data: URLRequest):
 
 @app.get("/history")
 def get_history():
+    if supabase is None:
+        return {"total_records": 0, "history": [], "demo_mode": True}
     try:
         records = (
             supabase.table("url_scans")
@@ -2758,6 +2807,8 @@ def _is_review_row(row: dict) -> bool:
 
 @app.get("/stats")
 def get_stats():
+    if supabase is None:
+        return {"total_scans": 0, "safe_count": 0, "malicious_count": 0, "needs_review": 0, "demo_mode": True}
     try:
         records = supabase.table("url_scans").select("*").execute().data or []
         return {
@@ -2799,6 +2850,11 @@ def verify_admin_token(credentials: Optional[HTTPAuthorizationCredentials] = Dep
 
 @app.post("/admin/login")
 def admin_login(data: AdminLoginRequest):
+    if not ADMIN_CONFIGURED:
+        raise HTTPException(
+            status_code=503,
+            detail="Admin login is not configured. Set ADMIN_USERNAME, ADMIN_PASSWORD and ADMIN_TOKEN_SECRET in .env.",
+        )
     if not (
         secrets.compare_digest(data.username, ADMIN_USERNAME)
         and secrets.compare_digest(data.password, ADMIN_PASSWORD)
