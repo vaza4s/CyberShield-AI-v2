@@ -115,7 +115,9 @@ def check_embedded_links(content):
     if worst:
         worst.sort(key=lambda item: -item["points"])
         details["suspicious_embedded_links"] = worst[:5]
-        points += 25 if worst[0]["points"] >= 30 else 15
+        # A brand-impersonating link inside a file is the attack itself,
+        # so it must reach at least MEDIUM on its own, not stay green.
+        points += 45 if worst[0]["points"] >= 30 else 30
         reasons.append(
             "File contains a suspicious link: " + worst[0]["url"][:120])
     return points, reasons, details

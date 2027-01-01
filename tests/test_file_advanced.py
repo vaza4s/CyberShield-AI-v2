@@ -43,7 +43,8 @@ class AdvancedFileTests(unittest.TestCase):
     def test_embedded_brand_link(self):
         content = b"Your KYC is pending. Verify at https://paytm-kyc.xyz/login now"
         points, reasons, details = advanced_file_analysis(content, "notice.txt")
-        self.assertGreaterEqual(points, 15)
+        # Must reach MEDIUM (>=40) on its own: the fake link is the attack.
+        self.assertGreaterEqual(points, 40)
         self.assertTrue(details.get("suspicious_embedded_links"))
 
     def test_office_macro(self):
@@ -94,6 +95,16 @@ class AdvancedFileTests(unittest.TestCase):
         content = b"var x='" + b"QUJDREVGR0hJSg==" * 30 + b"'; eval(x);"
         points, reasons, _ = advanced_file_analysis(content, "run.js")
         self.assertGreaterEqual(points, 14)
+
+
+class WiringTests(unittest.TestCase):
+    def test_advanced_pass_is_inside_scan_file(self):
+        main_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
+        with open(main_path) as handle:
+            source = handle.read()
+        scan_file_at = source.index('@app.post("/scan-file")')
+        call_at = source.index("advanced_file_analysis(content, file_name)")
+        self.assertGreater(call_at, scan_file_at)
 
 
 if __name__ == "__main__":

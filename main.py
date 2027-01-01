@@ -2145,23 +2145,6 @@ def analyze_login(
         risk_score += 10
         reasons.append("Login occurred during an unusual time period")
 
-    # Advanced pass: known-bad hash, filename tricks, embedded links,
-    # Office macros, APK permissions, nested archives, PE APIs,
-    # obfuscation and polyglot content. Static only; nothing executes.
-    try:
-        advanced_points, advanced_reasons, advanced_details = (
-            advanced_file_analysis(content, file_name)
-        )
-    except Exception as error:  # never let the advanced pass break a scan
-        print("Advanced file check error:", error)
-        advanced_points, advanced_reasons, advanced_details = 0, [], {}
-    if advanced_points:
-        risk_score += advanced_points
-        for advanced_reason in advanced_reasons:
-            if advanced_reason not in reasons:
-                reasons.append(advanced_reason)
-        indicators.extend(advanced_reasons)
-
     risk_score = min(risk_score, 100)
     if risk_score >= 70:
         risk_level = "HIGH"
@@ -2632,6 +2615,23 @@ async def scan_file(
         reasons.append("Very high entropy detected; file may be packed, encrypted or obfuscated")
     elif entropy >= 7.2 and file_size > 2048 and file_extension not in compressed_extensions:
         risk_score += 5
+
+    # Advanced pass: known-bad hash, filename tricks, embedded links,
+    # Office macros, APK permissions, nested archives, PE APIs,
+    # obfuscation and polyglot content. Static only; nothing executes.
+    try:
+        advanced_points, advanced_reasons, advanced_details = (
+            advanced_file_analysis(content, file_name)
+        )
+    except Exception as error:  # never let the advanced pass break a scan
+        print("Advanced file check error:", error)
+        advanced_points, advanced_reasons, advanced_details = 0, [], {}
+    if advanced_points:
+        risk_score += advanced_points
+        for advanced_reason in advanced_reasons:
+            if advanced_reason not in reasons:
+                reasons.append(advanced_reason)
+        indicators.extend(advanced_reasons)
 
     risk_score = min(risk_score, 100)
     if risk_score >= 70:
