@@ -35,6 +35,7 @@ import zipfile
 from dotenv import load_dotenv
 
 from url_advanced import advanced_url_analysis
+from file_advanced import advanced_file_analysis
 from supabase import create_client
 
 
@@ -2144,6 +2145,23 @@ def analyze_login(
         risk_score += 10
         reasons.append("Login occurred during an unusual time period")
 
+    # Advanced pass: known-bad hash, filename tricks, embedded links,
+    # Office macros, APK permissions, nested archives, PE APIs,
+    # obfuscation and polyglot content. Static only; nothing executes.
+    try:
+        advanced_points, advanced_reasons, advanced_details = (
+            advanced_file_analysis(content, file_name)
+        )
+    except Exception as error:  # never let the advanced pass break a scan
+        print("Advanced file check error:", error)
+        advanced_points, advanced_reasons, advanced_details = 0, [], {}
+    if advanced_points:
+        risk_score += advanced_points
+        for advanced_reason in advanced_reasons:
+            if advanced_reason not in reasons:
+                reasons.append(advanced_reason)
+        indicators.extend(advanced_reasons)
+
     risk_score = min(risk_score, 100)
     if risk_score >= 70:
         risk_level = "HIGH"
@@ -2718,6 +2736,11 @@ async def scan_file(
         "reasons": reasons,
         "indicators": indicators,
         "suspicious_archive_files": archive_files,
+        "advanced_analysis": {
+            "risk_points": advanced_points,
+            "reasons": advanced_reasons,
+            **advanced_details,
+        },
         "explainability": explanation,
         "prevention_actions": prevention_actions,
         "security_event": security_event,

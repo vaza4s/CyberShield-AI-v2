@@ -16,7 +16,7 @@ page opens.
 | Login Analyzer | Detects suspicious login behaviour and identity risk |
 | QR Analyzer | Decodes QR codes and scans the URL inside |
 | Email Analyzer | Flags phishing signals in sender, subject and body |
-| File Scanner | Checks file signatures, entropy, PDFs and ZIPs |
+| File Scanner | Signatures, entropy, PDFs/ZIPs, plus advanced checks: known-bad hash, filename tricks, embedded-link scanning, Office macros, APK dangerous permissions, nested archives and polyglot files |
 | Threat Intelligence | Internal feed of malicious indicators seen so far |
 | Incident Engine | Correlates repeated events into incidents with timelines |
 | Admin SOC | Login monitoring, identity security scores, reports |
