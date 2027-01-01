@@ -12,7 +12,7 @@ page opens.
 
 | Module | What it does |
 | --- | --- |
-| URL Analyzer | Hybrid ML model + security-rules risk score for any link |
+| URL Analyzer | Hybrid ML + rules, plus advanced checks: brand impersonation (Paytm/SBI/Amazon lookalikes), redirect chain, domain age, TLS certificate, shorteners and login-form inspection |
 | Login Analyzer | Detects suspicious login behaviour and identity risk |
 | QR Analyzer | Decodes QR codes and scans the URL inside |
 | Email Analyzer | Flags phishing signals in sender, subject and body |

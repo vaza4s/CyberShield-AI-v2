@@ -33,6 +33,8 @@ import secrets
 import zipfile
 
 from dotenv import load_dotenv
+
+from url_advanced import advanced_url_analysis
 from supabase import create_client
 
 
@@ -1114,6 +1116,17 @@ def analyze_url_signals(url):
         ml_available = False
     trusted = is_trusted_domain(hostname)
 
+    # Advanced pass: brand impersonation, shorteners, redirect chain,
+    # domain age, TLS certificate and login-form checks. Trusted domains
+    # skip the network part so well-known sites stay fast.
+    try:
+        advanced_points, advanced_reasons, advanced_details = (
+            advanced_url_analysis(url, network=not trusted)
+        )
+    except Exception as error:  # never let the advanced pass break a scan
+        print("Advanced URL check error:", error)
+        advanced_points, advanced_reasons, advanced_details = 0, [], {}
+
     if trusted:
         final_risk = round(min(25.0, 3.0 + heuristic_score * 0.35), 2)
         if heuristic_score >= 45:
@@ -1127,7 +1140,16 @@ def analyze_url_signals(url):
         decision_source = "Trusted Domain + Security Rules"
     else:
         final_risk = round(ml_malicious * 0.60 + heuristic_score * 0.40, 2)
+        if advanced_points:
+            # Strong advanced signals (brand impersonation, brand-new
+            # domain, cross-domain redirect) can raise the verdict on
+            # their own; weak signals only nudge it.
+            advanced_risk = min(100.0, advanced_points * 1.4 + final_risk * 0.25)
+            final_risk = round(max(final_risk, advanced_risk), 2)
         reasons = list(heuristic_reasons)
+        for advanced_reason in advanced_reasons:
+            if advanced_reason not in reasons:
+                reasons.append(advanced_reason)
         if is_ip_address(hostname) and heuristic_score >= 45:
             final_risk = max(final_risk, 75)
         if heuristic_score >= 65:
@@ -1147,6 +1169,8 @@ def analyze_url_signals(url):
         decision_source = (
             "Hybrid ML + Security Rules" if ml_available else "Security Rules (ML model not installed)"
         )
+        if advanced_points:
+            decision_source += " + Advanced URL Checks"
 
     final_risk = clamp_score(final_risk)
     safe_probability = round(100 - final_risk, 2)
@@ -1171,6 +1195,11 @@ def analyze_url_signals(url):
             "safe_probability": ml_safe,
         },
         "heuristic_analysis": {"risk_score": heuristic_score, "reasons": heuristic_reasons},
+        "advanced_analysis": {
+            "risk_points": advanced_points,
+            "reasons": advanced_reasons,
+            **advanced_details,
+        },
         "trusted_domain": trusted,
         "decision_source": decision_source,
         "reasons": reasons,
