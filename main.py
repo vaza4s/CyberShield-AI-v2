@@ -7,7 +7,7 @@ from fastapi import (
     Header,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, HttpUrl, Field
 
@@ -36,6 +36,7 @@ from dotenv import load_dotenv
 
 from url_advanced import advanced_url_analysis
 from file_advanced import advanced_file_analysis
+from evidence import build_evidence_pdf
 from supabase import create_client
 
 
@@ -84,7 +85,7 @@ if not ADMIN_CONFIGURED:
 supabase = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY) if SUPABASE_CONFIGURED else None
 
 app = FastAPI(
-    title="CyberShield AI API",
+    title="SafeLink AI API",
     description="AI-Based Cyber Threat Detection, Prevention & Awareness Platform",
     version="6.6.0",
 )
@@ -156,6 +157,11 @@ class AdminLoginRequest(BaseModel):
 
 class IncidentStatusRequest(BaseModel):
     status: str
+
+
+class EvidenceRequest(BaseModel):
+    scan_type: str = Field(default="scan", max_length=40)
+    result: dict = Field(default_factory=dict)
 
 
 # ==================================================
@@ -540,8 +546,8 @@ def build_incident_title(event_types):
         "email": "Suspicious email security incident",
     }
     if not clean_types:
-        return "CyberShield security incident"
-    return mapping.get(clean_types[0], "CyberShield security incident")
+        return "SafeLink security incident"
+    return mapping.get(clean_types[0], "SafeLink security incident")
 
 
 def combine_prevention_actions(events):
@@ -721,7 +727,7 @@ def correlate_security_event(
                     "session_id": session_id,
                     "event_count": 1,
                     "risk_score": risk_score,
-                    "summary": "A suspicious security event met the CyberShield incident threshold.",
+                    "summary": "A suspicious security event met the SafeLink incident threshold.",
                     "prevention_actions": prevention_actions or [],
                     "first_detected_at": utc_now_iso(),
                     "last_detected_at": utc_now_iso(),
@@ -983,7 +989,7 @@ def record_threat_intelligence(
     return {
         "recorded": bool(results),
         "indicators": results,
-        "source": "CyberShield Internal",
+        "source": "SafeLink Internal",
     }
 
 
@@ -1629,7 +1635,7 @@ def record_email_threat_intelligence(*, sender_email, email_result, security_eve
             if indicator_result.get("recorded"):
                 results.append(indicator_result.get("indicator"))
 
-    return {"recorded": bool(results), "indicators": results, "source": "CyberShield Internal"}
+    return {"recorded": bool(results), "indicators": results, "source": "SafeLink Internal"}
 
 
 # ==================================================
@@ -1820,8 +1826,8 @@ def query_url_reputation(url):
             "classification": "UNKNOWN",
             "url": url,
             "hostname": hostname,
-            "message": "No CyberShield internal threat-intelligence record exists. Unknown does not mean safe.",
-            "source": "CyberShield Internal",
+            "message": "No SafeLink internal threat-intelligence record exists. Unknown does not mean safe.",
+            "source": "SafeLink Internal",
             "indicators": [],
         }
 
@@ -1843,7 +1849,7 @@ def query_url_reputation(url):
         "sighting_count": sum(int(row.get("sighting_count") or 0) for row in matches),
         "first_seen_at": min([row["first_seen_at"] for row in matches if row.get("first_seen_at")], default=None),
         "last_seen_at": max([row["last_seen_at"] for row in matches if row.get("last_seen_at")], default=None),
-        "source": "CyberShield Internal",
+        "source": "SafeLink Internal",
         "indicators": matches,
     }
 
@@ -1947,7 +1953,7 @@ def build_security_report(days):
     )
 
     return {
-        "report_type": "CyberShield Security Report",
+        "report_type": "SafeLink Security Report",
         "generated_at": report_end.isoformat(),
         "period": {"days": days, "from": report_start.isoformat(), "to": report_end.isoformat()},
         "executive_summary": {
@@ -1994,7 +2000,7 @@ def build_security_report(days):
 def home():
     return {
         "status": "online",
-        "project": "CyberShield AI",
+        "project": "SafeLink AI",
         "version": "6.6.0",
         "platform": "AI-Based Cyber Threat Detection, Prevention & Awareness Platform",
         "modules": [
@@ -2106,8 +2112,23 @@ def analyze_url(
         "threat_intelligence": threat_intelligence,
         "session_id": session_id,
         "database_saved": database_saved,
-        "message": "URL analyzed using CyberShield Hybrid Threat Engine",
+        "message": "URL analyzed using SafeLink Hybrid Threat Engine",
     }
+
+
+# ==================================================
+# COMPLAINT EVIDENCE PDF
+# ==================================================
+
+@app.post("/evidence/pdf")
+def evidence_pdf(data: EvidenceRequest):
+    pdf_bytes = build_evidence_pdf(data.scan_type, data.result)
+    filename = "safelink-evidence-" + datetime.now().strftime("%Y%m%d-%H%M") + ".pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 # ==================================================
@@ -2512,7 +2533,7 @@ def analyze_email(
         "extracted_urls": result["extracted_urls"],
         "highest_embedded_url_risk": highest_embedded_url_risk,
         "url_analyses": result["url_analyses"],
-        "detection_method": "Email Security Rules + CyberShield Hybrid URL Analysis",
+        "detection_method": "Email Security Rules + SafeLink Hybrid URL Analysis",
         "explainability": explanation,
         "prevention_actions": prevention_actions,
         "security_event": security_event,
@@ -2760,7 +2781,7 @@ async def scan_file(
 def threat_intelligence_feed(limit: int = 20):
     limit = max(1, min(int(limit), 100))
     if supabase is None:
-        return {"feed_type": "internal_live_threat_feed", "source": "CyberShield Internal", "count": 0, "items": [], "demo_mode": True}
+        return {"feed_type": "internal_live_threat_feed", "source": "SafeLink Internal", "count": 0, "items": [], "demo_mode": True}
     try:
         records = (
             supabase.table("threat_intelligence")
@@ -2774,7 +2795,7 @@ def threat_intelligence_feed(limit: int = 20):
         )
         return {
             "feed_type": "internal_live_threat_feed",
-            "source": "CyberShield Internal",
+            "source": "SafeLink Internal",
             "count": len(records),
             "items": records,
         }
@@ -2787,7 +2808,7 @@ def threat_intelligence_feed(limit: int = 20):
 def recent_threats(limit: int = 20):
     limit = max(1, min(int(limit), 100))
     if supabase is None:
-        return {"source": "CyberShield Security Events", "count": 0, "threats": [], "demo_mode": True}
+        return {"source": "SafeLink Security Events", "count": 0, "threats": [], "demo_mode": True}
     try:
         records = (
             supabase.table("security_events")
@@ -2800,7 +2821,7 @@ def recent_threats(limit: int = 20):
             or []
         )
         return {
-            "source": "CyberShield Security Events",
+            "source": "SafeLink Security Events",
             "count": len(records),
             "threats": records,
         }
@@ -3298,7 +3319,7 @@ def admin_threat_intelligence(limit: int = 100, admin: str = Depends(verify_admi
         return {
             "admin": admin,
             "count": len(records),
-            "source": "CyberShield Internal",
+            "source": "SafeLink Internal",
             "indicators": records,
         }
     except Exception as error:

@@ -5,7 +5,7 @@ cd "$PROJECT_DIR" || exit 1
 
 clear
 echo "======================================"
-echo "      CYBERSHIELD AI - LOCAL MODE"
+echo "      SAFELINK AI - LOCAL MODE"
 echo "======================================"
 echo ""
 
@@ -36,11 +36,11 @@ mkdir -p logs
 
 cleanup() {
   echo ""
-  echo "🛑 Stopping CyberShield AI..."
+  echo "🛑 Stopping SafeLink AI..."
   [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null
   [ -n "$FRONTEND_PID" ] && kill "$FRONTEND_PID" 2>/dev/null
   wait 2>/dev/null
-  echo "✅ CyberShield stopped."
+  echo "✅ SafeLink stopped."
 }
 
 trap cleanup EXIT INT TERM
@@ -63,7 +63,7 @@ echo "▶ Starting React frontend..."
 FRONTEND_PID=$!
 
 echo ""
-echo "⏳ Waiting for CyberShield services..."
+echo "⏳ Waiting for SafeLink services..."
 
 BACKEND_READY=0
 FRONTEND_READY=0
@@ -106,13 +106,13 @@ fi
 echo ""
 
 if [ "$FRONTEND_READY" -eq 1 ]; then
-  echo "🛡️ Opening CyberShield AI..."
+  echo "🛡️ Opening SafeLink AI..."
   open "http://127.0.0.1:5173/"
 fi
 
 echo ""
 echo "======================================"
-echo " CyberShield AI is running"
+echo " SafeLink AI is running"
 echo " Press CONTROL + C to stop everything"
 echo "======================================"
 

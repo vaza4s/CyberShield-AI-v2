@@ -1,4 +1,4 @@
-"""Advanced file checks for CyberShield-AI (standard library only).
+"""Advanced file checks for SafeLink AI (standard library only).
 
 Adds, on top of the basic signature/entropy scan in main.py:
 - known-bad hash lookup (EICAR + optional local blocklist file)

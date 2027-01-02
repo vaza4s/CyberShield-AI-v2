@@ -6,6 +6,7 @@ import {
   getPublicStats,
   scanFile,
   scanQr,
+  downloadEvidencePdf,
   API_BASE_URL
 } from "./api";
 import {
@@ -138,7 +139,7 @@ function Brand({ compact = false }) {
     <div className={`cs-brand ${compact ? "compact" : ""}`}>
       <img src={BRANCH_ASSET} alt="" />
       <div>
-        <div className="cs-brand-line"><strong>CyberShield</strong><b>AI</b></div>
+        <div className="cs-brand-line"><strong>SafeLink</strong><b>AI</b></div>
         <small>Detect&nbsp;&nbsp; • &nbsp;&nbsp;Prevent&nbsp;&nbsp; • &nbsp;&nbsp;Stay Safe</small>
       </div>
     </div>
@@ -262,7 +263,7 @@ function Hero({ onOpen }) {
       </div>
 
       <div className="cs-hero-visual">
-        <img className="cs-hero-core" src={HERO_ASSET} alt="CyberShield security core" />
+        <img className="cs-hero-core" src={HERO_ASSET} alt="SafeLink security core" />
         <button className="cs-feature feature-url" onClick={() => onOpen("url")}><span><LinkIcon /></span><small>URL Analysis</small></button>
         <button className="cs-feature feature-login" onClick={() => onOpen("login")}><span><UserIcon /></span><small>Login Risk</small></button>
         <button className="cs-feature feature-file" onClick={() => onOpen("file")}><span><FileIcon /></span><small>File Scanning</small></button>
@@ -373,7 +374,7 @@ function FileDrop({ file, setFile, accept = undefined, icon: Icon = FileIcon, ti
   );
 }
 
-function CompactResult({ result, error, loading }) {
+function CompactResult({ result, error, loading, scanType }) {
   if (loading) {
     return (
       <section className="cs-result-card loading">
@@ -458,6 +459,14 @@ function CompactResult({ result, error, loading }) {
         <h4>What to do next</h4>
         <p>{recommendation}</p>
       </div>
+
+      <button
+        type="button"
+        className="cs-evidence-btn"
+        onClick={() => downloadEvidencePdf(scanType, result).catch(() => {})}
+      >
+        Download complaint evidence (PDF)
+      </button>
     </section>
   );
 }
@@ -603,7 +612,7 @@ function ToolModal({ tool, onClose, onRecord }) {
         </header>
         <div className="cs-modal-body">
           {content}
-          <CompactResult result={result} error={error} loading={loading} />
+          <CompactResult result={result} error={error} loading={loading} scanType={tool.id} />
         </div>
       </section>
     </div>

@@ -359,7 +359,7 @@
 
     const note = document.createElement("p");
     note.className = "recommendation";
-    note.textContent = "Checking this link with CyberShield AI before opening...";
+    note.textContent = "Checking this link with SafeLink AI before opening...";
 
     const actions = document.createElement("div");
     actions.className = "actions";

@@ -1,4 +1,4 @@
-# CyberShield AI
+# SafeLink AI
 
 AI-based cyber threat detection, prevention & awareness platform.
 
@@ -17,6 +17,7 @@ page opens.
 | QR Analyzer | Decodes QR codes and scans the URL inside |
 | Email Analyzer | Flags phishing signals in sender, subject and body |
 | File Scanner | Signatures, entropy, PDFs/ZIPs, plus advanced checks: known-bad hash, filename tricks, embedded-link scanning, Office macros, APK dangerous permissions, nested archives and polyglot files |
+| Complaint Evidence | One-click PDF evidence report with verdict, reasons, awareness guidance (English + Tanglish) and a complaint draft for cybercrime.gov.in |
 | Threat Intelligence | Internal feed of malicious indicators seen so far |
 | Incident Engine | Correlates repeated events into incidents with timelines |
 | Admin SOC | Login monitoring, identity security scores, reports |

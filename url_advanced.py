@@ -1,4 +1,4 @@
-"""Advanced URL checks for CyberShield-AI (standard library only).
+"""Advanced URL checks for SafeLink AI (standard library only).
 
 Pure checks (brand impersonation, shorteners, open-redirect parameters,
 suspicious TLDs, ports) run instantly. Network checks (redirect chain,
@@ -281,7 +281,7 @@ def fetch_redirect_chain(url, max_hops=5, timeout=3.0, max_bytes=262144):
                     "error": "non_public_target", "body": b"", "content_type": ""}
         request = urllib.request.Request(
             current,
-            headers={"User-Agent": "CyberShield-AI-Scanner/1.0",
+            headers={"User-Agent": "SafeLink AI-Scanner/1.0",
                      "Accept": "text/html,*/*;q=0.5"},
             method="GET",
         )
@@ -347,7 +347,7 @@ def domain_age_days(domain, timeout=3.0):
     request = urllib.request.Request(
         f"https://rdap.org/domain/{urllib.parse.quote(domain)}",
         headers={"Accept": "application/rdap+json",
-                 "User-Agent": "CyberShield-AI-Scanner/1.0"},
+                 "User-Agent": "SafeLink AI-Scanner/1.0"},
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:

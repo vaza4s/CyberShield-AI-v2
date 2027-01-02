@@ -8,3 +8,5 @@ joblib
 PyJWT
 numpy
 opencv-python-headless
+fpdf2
+uharfbuzz

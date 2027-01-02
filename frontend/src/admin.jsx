@@ -21,7 +21,7 @@ function Brand() {
     <a className="csa-brand" href="/">
       <img src={BRAND_ASSET} alt="" />
       <span>
-        <div><strong>CyberShield</strong><b>AI</b></div>
+        <div><strong>SafeLink</strong><b>AI</b></div>
         <small>Detect&nbsp;&nbsp; • &nbsp;&nbsp;Prevent&nbsp;&nbsp; • &nbsp;&nbsp;Stay Safe</small>
       </span>
     </a>
@@ -226,7 +226,7 @@ function Dashboard({ token, onLogout }) {
             <article className="csa-scope">
               <span>PROJECT SCOPE</span>
               <h2>Academic threat-assessment prototype</h2>
-              <p>CyberShield is a decision-support system. Static file analysis does not replace antivirus or sandboxing.</p>
+              <p>SafeLink is a decision-support system. Static file analysis does not replace antivirus or sandboxing.</p>
             </article>
           </aside>
         </section>

@@ -110,7 +110,7 @@ export function ThemeControl({ preference, setPreference, resolvedTheme, compact
       </button>
       {open && (
         <div className="theme-menu" role="menu" aria-label="Appearance">
-          <div className="theme-menu-title"><strong>Appearance</strong><small>Choose how CyberShield looks</small></div>
+          <div className="theme-menu-title"><strong>Appearance</strong><small>Choose how SafeLink looks</small></div>
           {THEME_OPTIONS.map(option => (
             <button
               key={option}

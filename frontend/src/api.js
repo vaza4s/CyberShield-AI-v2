@@ -102,3 +102,23 @@ export async function adminGet(path, token) {
   });
   return parseResponse(response);
 }
+
+export async function downloadEvidencePdf(scanType, result) {
+  const response = await fetch(`${API_BASE_URL}/evidence/pdf`, {
+    method: "POST",
+    headers: sessionHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ scan_type: scanType || "scan", result: result || {} })
+  });
+  if (!response.ok) {
+    throw new Error(`Evidence PDF failed (${response.status})`);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "safelink-evidence.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
