@@ -81,10 +81,16 @@ def _report_data(scan_type, result):
     canonical = json.dumps(result, sort_keys=True, default=str)
     return {
         "scan_type": _clean(scan_type or "scan", 40),
-        "target": _clean(result.get("url") or result.get("file_name")
+        "target": _clean(result.get("url") or result.get("scanned_url")
+                         or result.get("file_name")
                          or result.get("scanned_target")
+                         or result.get("target")
                          or "Unknown target", 400),
-        "prediction": _clean(result.get("prediction") or "unknown", 60),
+        "prediction": _clean(
+            result.get("prediction")
+            or {"HIGH": "malicious", "MEDIUM": "suspicious",
+                "LOW": "safe"}.get(str(result.get("risk_level") or "").upper())
+            or "unknown", 60),
         "risk_level": _clean(result.get("risk_level") or "UNKNOWN", 30),
         "score": result.get("final_risk_score", result.get("risk_score")),
         "reasons": [_clean(r, 400) for r in list(result.get("reasons") or [])[:15]],
