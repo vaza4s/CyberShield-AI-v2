@@ -9,7 +9,7 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel, HttpUrl, Field
+from pydantic import BaseModel, HttpUrl, Field, field_validator
 
 from datetime import datetime, timedelta, timezone
 from collections import Counter
@@ -126,12 +126,38 @@ except Exception as error:
 # REQUEST MODELS
 # ==================================================
 
+def clean_repeated_scheme(value):
+    """Fix inputs like https://https://example.com from mobile clients."""
+    if isinstance(value, str):
+        value = value.strip()
+        while True:
+            lowered = value.lower()
+            for prefix in ("https://https://", "https://http://",
+                           "http://https://", "http://http://"):
+                if lowered.startswith(prefix):
+                    value = value[len(prefix.split("://")[0]) + 3:]
+                    break
+            else:
+                return value
+    return value
+
+
 class URLRequest(BaseModel):
     url: HttpUrl
+
+    @field_validator("url", mode="before")
+    @classmethod
+    def clean_url(cls, value):
+        return clean_repeated_scheme(value)
 
 
 class ScanURLRequest(BaseModel):
     url: str = Field(..., description="HTTP or HTTPS URL to scan")
+
+    @field_validator("url", mode="before")
+    @classmethod
+    def clean_url(cls, value):
+        return clean_repeated_scheme(value)
 
 
 class LoginRequest(BaseModel):
